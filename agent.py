@@ -15,6 +15,10 @@ from tools.tool import (
     lookup_ticket
 )
 load_dotenv()
+from middleware.hook_trace import HookTrace
+from middleware.model_timing import log_model_latency
+    
+    
 
 
 
@@ -24,6 +28,7 @@ def make_agent(model: str | BaseChatModel):
         model=model,
         tools=[lookup_orders, lookup_ticket],
         checkpointer= InMemorySaver(),
+        middleware=[HookTrace(),log_model_latency],
         system_prompt= """
         "You are OpsPilot. Use the order lookup tool for order and tickets status. "
         "Ask for an order ID if none is available in this conversation."
@@ -56,12 +61,10 @@ def main():
     agent = make_agent(model)
     prompts = [
         "What's the status of ORD-1042?",
-        "What's the status of TKT-88?",
-        "What did I asked about?",
     ]
     for prompt in prompts:
         run_turn(agent, thread_id="support_a", prompt=prompt)
-    run_turn(agent, thread_id="support_a", prompt="What is the status of TKT-999?")
+    
     
     
 
