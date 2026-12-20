@@ -1,7 +1,7 @@
 from itertools import count
 
 from langchain.agents import create_agent
-from langchain.agents.middleware import ModelCallLimitMiddleware
+from langchain.agents.middleware import ModelCallLimitMiddleware,ToolCallLimitMiddleware
 from langchain.messages import AIMessage, ToolMessage
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 
@@ -28,11 +28,13 @@ def repeat_lookup():
         )
 
 
+"""GRAPH RECURSION LIMIT DEMO"""
+
 def main():
     agent = create_agent(
         model=ScriptedModel(messages=repeat_lookup()),
         tools=[lookup_ticket, lookup_orders],
-        middleware=[ModelCallLimitMiddleware(run_limit=2, exit_behavior="end")],
+
     )
     result = agent.invoke(
         {"messages": [{"role": "user", "content": "What is the status of TKT-88?"}]},
@@ -44,5 +46,28 @@ def main():
     print(result["messages"][-1].text)
 
 
+
+###############LIMIT RECURSION DEMO#########################
+"""
+
+def main():
+    agent = create_agent(
+        model=ScriptedModel(messages=repeat_lookup()),
+        tools=[lookup_ticket, lookup_orders],
+        middleware=[
+            ModelCallLimitMiddleware(run_limit=2, exit_behavior="end"),
+            ToolCallLimitMiddleware(tool_name="lookup_ticket", run_limit=1, exit_behavior="continue"),
+        ],
+    )
+    result = agent.invoke(
+        {"messages": [{"role": "user", "content": "What is the status of TKT-88?"}]},
+        config={"recursion_limit": 20},
+    )
+    for message in result["messages"]:
+        if isinstance(message, ToolMessage):
+            print(f"{message.tool_call_id}: {message.text}")
+    print(result["messages"][-1].text)
+"""
+########################
 if __name__ == "__main__":
     main()
